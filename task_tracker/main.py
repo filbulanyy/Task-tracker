@@ -4,8 +4,9 @@
     python -m task_tracker.main [--data FILE]
     python -m task_tracker [--data FILE]
 """
-
 import argparse
+import sys
+from task_tracker.cli import run_cli
 
 
 def parse_args(args: list[str] | None = None) -> argparse.Namespace:
@@ -20,12 +21,19 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
     Returns:
         argparse.Namespace с полем data
     """
-    raise NotImplementedError("TODO: Реализуйте parse_args")
-
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data", default="data.json")
+    return parser.parse_args(args)
 
 def main() -> None:
     """Главная функция: парсинг аргументов → запуск CLI."""
-    raise NotImplementedError("TODO: Реализуйте main")
+    try:
+        args = parse_args()
+        run_cli(args.data) 
+    except Exception as e:
+        print(f"Ошибка: {e}")
+        sys.exit(1)
+
 
 
 if __name__ == "__main__":

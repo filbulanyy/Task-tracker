@@ -2,7 +2,9 @@
 
 Миксины добавляют дополнительное поведение к классам через множественное наследование.
 """
-
+from datetime import datetime
+from typing import List, Dict, Any
+from enum import Enum
 
 class TimestampMixin:
     """Миксин: автоматическое обновление updated_at при изменении полей.
@@ -18,7 +20,25 @@ class TimestampMixin:
                 super().__setattr__('updated_at', datetime.now())
     """
 
-    # TODO: Реализуйте автообновление updated_at
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._updated_at = datetime.now()
+        self._created_at = datetime.now()
+
+    @property
+    def updated_at(self):
+        return self._updated_at
+    
+    @property
+    def created_at(self):
+        return self._created_at
+
+    def __setattr__(self, name, value):
+        super().__setattr__(name, value)
+        if (name not in ('_updated_at', '_created_at', 'updated_at', 'created_at') 
+                and hasattr(self, '_updated_at')):
+            super().__setattr__('_updated_at', datetime.now())
+
 
 
 class HistoryMixin:
@@ -36,4 +56,21 @@ class HistoryMixin:
     Подсказка: можно вызывать метод _record_transition(old, new) из change_status().
     """
 
-    # TODO: Реализуйте ведение истории изменений статуса
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._history: List[Dict[str, Any]] = []
+
+    @property
+    def history(self) -> List[Dict[str, Any]]:
+        return self._history.copy()
+
+    def _record_transition(self, old: Enum, new: Enum):
+        old_value = old.value 
+        new_value = new.value 
+        
+        self._history.append({
+            "from": old_value,
+            "to": new_value,
+            "at": datetime.now().isoformat()
+        })
+
