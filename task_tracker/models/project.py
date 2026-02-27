@@ -4,6 +4,9 @@ import uuid
 
 from task_tracker.interfaces import Displayable, Serializable
 from task_tracker.validators import StringLengthValidator
+from task_tracker.models.user import User
+from task_tracker.models.base import Task  
+from task_tracker.models.tasks import Bug, Feature, Epic  
 
 
 class Project(Serializable, Displayable):
@@ -35,22 +38,110 @@ class Project(Serializable, Displayable):
     # ── Serializable ────────────────────────────────────────────────
 
     def to_dict(self) -> dict:
-        raise NotImplementedError("TODO: Реализуйте to_dict для Project")
+        """Сериализовать задачу в словарь."""
+        
+        return {
+            "id": self.id,
+            "name": self.name,
+            "members": [m.to_dict() for m in self.members],
+            "tasks": [t.to_dict() for t in self.tasks]
+        }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Project":
-        raise NotImplementedError("TODO: Реализуйте from_dict для Project")
+    def from_dict(cls, data: dict):
+        project = cls(name=data["name"])
+        project.id = data["id"]
+        
+        for member_data in data.get("members", []):
+            project.members.append(User.from_dict(member_data))
+        
+        for task_data in data.get("tasks", []):
+            task_type = task_data["type"]
+            
+            if task_type == "bug":
+                task = Bug.from_dict(task_data)
+            elif task_type == "feature":
+                task = Feature.from_dict(task_data)
+            elif task_type == "epic":
+                task = Epic.from_dict(task_data)
+            
+            assignee_id = task_data.get("assignee_id")
+            if assignee_id:
+                for member in project.members:
+                    if member.id == assignee_id:
+                        task.assignee = member
+                        break
+            
+            project.tasks.append(task)
+        
+        return project
 
     # ── Displayable ─────────────────────────────────────────────────
 
     def short_display(self) -> str:
-        raise NotImplementedError("TODO: Реализуйте short_display для Project")
+        """Краткое представление для списков."""
+        return f"{self.name} (задач: {len(self.tasks)}, участников: {len(self.members)})"
 
     def full_display(self) -> str:
-        raise NotImplementedError("TODO: Реализуйте full_display для Project")
+        """Полное представление с деталями."""
+        result = f"""
+Проект: {self.name}
+ID: {self.id}
+Участников: {len(self.members)}
+Задач: {len(self.tasks)}
 
-    # ── Магические методы (TODO: реализовать) ───────────────────────
+Участники:
+"""
+        if not self.members:
+            result += "  Нет участников\n"
+        else:
+            for member in self.members:
+                result += f"  • {member.short_display()}\n"
+        
+        result += "Задачи:\n"
+        if not self.tasks:
+            result += "  Нет задач\n"
+        else:
+            for task in self.tasks:
+                result += f" {task.short_display()}\n"
+        
+        return result
+    
+    def add_member(self, user):
+        """Добавить участника в проект."""
+        if user not in self.members:
+            self.members.append(user)
+    
+     # ── Магические методы (TODO: реализовать) ───────────────────────
     # __len__: len(self.tasks)
     # __contains__: task_id (str) in project → True/False
     # __iter__: iter(self.tasks)
     # __getitem__: self.tasks[index] или self.tasks[slice]
+
+    def __len__(self) -> int:
+        """Количество задач в проекте."""
+        return len(self.tasks)
+
+    def __contains__(self, item) -> bool:
+        """Проверка наличия задачи по ID."""
+        if isinstance(item, str):
+            return any(task.id == item for task in self.tasks)
+        elif isinstance(item, Task):
+            return any(task.id == item.id for task in self.tasks)
+        return False
+
+    def __iter__(self):
+        """Итерация по задачам проекта."""
+        return iter(self.tasks)
+
+    def __getitem__(self, key):
+        """Получение задачи по индексу или срезу."""
+        return self.tasks[key]
+
+    def __str__(self) -> str:
+        """Название проекта (N задач, M участников)."""
+        return f"{self.name} ({len(self.tasks)} задач, {len(self.members)} участников)"
+
+    def __repr__(self) -> str:
+        """Отладочное представление: Project(id='...', name='...')"""
+        return f"Project(id='{self.id}', name='{self.name}')"

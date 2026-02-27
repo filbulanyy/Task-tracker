@@ -38,10 +38,16 @@ class RangeValidator:
         return getattr(obj, self.private_name, None)
 
     def __set__(self, obj, value):
-        # TODO: Добавьте валидацию:
-        # 1. Проверьте, что value — число (int или float)
-        # 2. Если min_value задан и value < min_value → ValidationError
-        # 3. Если max_value задан и value > max_value → ValidationError
+        
+        if not isinstance(value, (int, float)):
+            raise ValidationError(f"{self.name} должно быть числом")
+        
+        if self.min_value is not None and value < self.min_value:
+            raise ValidationError(f"{self.name} должно быть >= {self.min_value}")
+        
+        if self.max_value is not None and value > self.max_value:
+            raise ValidationError(f"{self.name} должно быть <= {self.max_value}")
+            
         setattr(obj, self.private_name, value)
 
 
@@ -71,8 +77,14 @@ class StringLengthValidator:
         return getattr(obj, self.private_name, None)
 
     def __set__(self, obj, value):
-        # TODO: Добавьте валидацию:
-        # 1. Проверьте, что value — строка
-        # 2. Если len(value) < min_length → ValidationError
-        # 3. Если max_length задан и len(value) > max_length → ValidationError
+        
+        if not isinstance(value, str):
+            raise ValidationError(f"{self.name} должно быть строкой")
+        
+        if len(value) < self.min_length:
+            raise ValidationError(f"{self.name} должно содержать минимум {self.min_length} символов")
+        
+        if self.max_length is not None and len(value) > self.max_length:
+            raise ValidationError(f"{self.name} должно содержать максимум {self.max_length} символов")
+            
         setattr(obj, self.private_name, value)

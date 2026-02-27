@@ -32,17 +32,45 @@ class User(Serializable, Displayable):
 
     def to_dict(self) -> dict:
         """Сериализовать пользователя в словарь."""
-        raise NotImplementedError("TODO: Реализуйте to_dict для User")
+        return {
+            "id": self.id,
+            "name": self.name,
+            "role": self.role.value
+        }
 
     @classmethod
     def from_dict(cls, data: dict) -> "User":
         """Создать пользователя из словаря."""
-        raise NotImplementedError("TODO: Реализуйте from_dict для User")
+        user = cls(
+            name=data["name"],
+            role=Role(data["role"])
+        )
+        user.id = data["id"]
+        return user
 
     # ── Displayable ─────────────────────────────────────────────────
 
     def short_display(self) -> str:
-        raise NotImplementedError("TODO: Реализуйте short_display для User")
+        return f"{self.name} ({self.role.value})"
 
     def full_display(self) -> str:
-        raise NotImplementedError("TODO: Реализуйте full_display для User")
+        return f"""
+ID: {self.id}
+Имя: {self.name}
+Роль: {self.role.value}
+        """
+        
+    def __str__(self) -> str:
+        return f"{self.name} ({self.role.value})"
+
+    def __repr__(self) -> str:
+        return f"User(id='{self.id}', name='{self.name}', role={self.role})"
+
+    def __eq__(self, other) -> bool:
+        if not isinstance(other, User):
+            return NotImplemented
+        return self.id == other.id
+
+    def __hash__(self) -> int:
+        return hash(self.id)
+
